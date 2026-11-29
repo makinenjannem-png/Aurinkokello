@@ -65,7 +65,7 @@ button,input{font-family:inherit}
   <circle r="6" fill="var(--fg)"/>
   <text id="ydt" y="42" text-anchor="middle" font-size="12" fill="var(--fg)" style="paint-order:stroke;stroke:var(--card);stroke-width:3px"></text>
 </svg><canvas id="gl" width="360" height="360" style="display:none" aria-label="Maapallo"></canvas></div>
-<p class="hint">Kaksoisnapauta kuvaa vaihtaaksesi: kello, vuodenkierto, maapallo, aikavyöhykkeet</p>
+<p class="hint" style="display:none">Kaksoisnapauta kuvaa vaihtaaksesi: kello, vuodenkierto, maapallo, aikavyöhykkeet</p>
 <div id="gtools" class="chart" style="display:none">
   <p id="gsun"></p>
   <p><button id="z1" aria-label="Loitonna">−</button><button id="z2" aria-label="Lähennä">+</button><button id="g1">Keskitä sijaintiin</button></p>
@@ -76,17 +76,17 @@ button,input{font-family:inherit}
   <div class="card sun"><small>Aurinkoaika</small><div class="t" id="st">--:--:--</div></div>
 </div>
 <div class="info">
-  Ero: <b id="diff">–</b><br>
-  Aika-yhtälö: <b id="eot">–</b> · Pituusaste: <b id="lonv">–</b><br>
+  <span style="display:none">Ero: <b id="diff">–</b></span>Valoisa aika: <b id="dl">–</b><br>
+  <span style="display:none">Aika-yhtälö: <b id="eot">–</b> · Pituusaste: <b id="lonv">–</b></span>
   Aurinko korkeimmillaan (normaaliajassa): <b id="noon">–</b>
 </div>
 <div class="chart">
   <h2>Aurinkoaika vs. Suomen aika, Helsinki</h2>
   <svg id="curve" viewBox="0 0 360 200" aria-label="Aurinkoajan ja normaaliajan ero vuoden aikana"></svg>
-  <p>Aurinkoaika Helsingin pituusasteella (24,94°E) miinus Suomen virallinen aika. Kesäaika näkyy noin tunnin hyppäyksenä keväällä ja syksyllä. Keltainen piste on tämä päivä.</p>
+  <p style="display:none">Aurinkoaika Helsingin pituusasteella (24,94°E) miinus Suomen virallinen aika. Kesäaika näkyy noin tunnin hyppäyksenä keväällä ja syksyllä. Keltainen piste on tämä päivä.</p>
 </div>
 <div class="info">
-  <span id="src"></span><br>
+  <span id="src" style="display:none"></span>
   Pituusaste (°, itä +): <input id="lon" type="number" step="0.01" inputmode="decimal"> <button id="set">Aseta</button>
 </div>
 <script>
@@ -144,7 +144,7 @@ function tick(){
   const r=144;let d='';
   if(D>=24)d=`M0 -${r}A${r} ${r} 0 1 1 0 ${r}A${r} ${r} 0 1 1 0 -${r}`;
   else if(D>0){const a=(hn-D/2-12)*15*R2,b=a+D*15*R2;d=`M${r*Math.sin(a)} ${-r*Math.cos(a)}A${r} ${r} 0 ${D>12?1:0} 1 ${r*Math.sin(b)} ${-r*Math.cos(b)}`}
-  $('day').setAttribute('d',d);
+  $('day').setAttribute('d',d);{const dm=Math.round(D*60);$('dl').textContent=Math.floor(dm/60)+' h '+(dm%60)+' min'}
   for(let h=0;h<24;h++)HL[h].style.display=(D>=24||(D>0&&[-24,0,24].some(k=>h>=hn-D/2+k&&h<=hn+D/2+k)))?'':'none';
   const na=yAng(LAM(now.getTime()));{const sn=Math.sin(na),cn=-Math.cos(na),e=$('dn');e.setAttribute('x1',139*sn);e.setAttribute('y1',139*cn);e.setAttribute('x2',149*sn);e.setAttribute('y2',149*cn)}}
 }
