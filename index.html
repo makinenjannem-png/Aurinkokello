@@ -78,10 +78,10 @@ button,input{font-family:inherit}
 <div class="info">
   <span style="display:none">Ero: <b id="diff">–</b></span>Valoisa aika: <b id="dl">–</b><br>
   <span style="display:none">Aika-yhtälö: <b id="eot">–</b> · Pituusaste: <b id="lonv">–</b></span>
-  Aurinko korkeimmillaan (normaaliajassa): <b id="noon">–</b>
+  Aurinko korkeimmillaan (normaaliajassa): <b id="noon">–</b><br><span id="nx"></span>
 </div>
-<div class="chart">
-  <h2>Aurinkoaika vs. Suomen aika, Helsinki</h2>
+<div class="chart" id="ch1">
+  <h2 id="ch1h">Aurinkoaika vs. Suomen aika, Helsinki</h2>
   <svg id="curve" viewBox="0 0 360 200" aria-label="Aurinkoajan ja normaaliajan ero vuoden aikana"></svg>
   <p style="display:none">Aurinkoaika Helsingin pituusasteella (24,94°E) miinus Suomen virallinen aika. Kesäaika näkyy noin tunnin hyppäyksenä keväällä ja syksyllä. Keltainen piste on tämä päivä.</p>
 </div>
@@ -97,7 +97,7 @@ $('lon').value=lon;
 function setSrc(t){$('src').textContent=t}
 setSrc('Käytetään pituusastetta '+lon.toFixed(2)+'°. Haetaan sijaintia…');
 if(navigator.geolocation){
-  navigator.geolocation.getCurrentPosition(p=>{lon=p.coords.longitude;lat=p.coords.latitude;auto=true;if(!dragged)vl=lon;renderGlobe();$('lon').value=lon.toFixed(2);setSrc('Sijainti haettu GPS:llä.')},
+  navigator.geolocation.getCurrentPosition(p=>{lon=p.coords.longitude;lat=p.coords.latitude;auto=true;if(!dragged)vl=lon;renderGlobe();drawCurve();$('lon').value=lon.toFixed(2);setSrc('Sijainti haettu GPS:llä.')},
   ()=>setSrc('Sijaintia ei saatu – syötä pituusaste käsin.'),{timeout:8000,maximumAge:600000});
 }else setSrc('Syötä pituusaste käsin.');
 $('set').onclick=()=>{const v=parseFloat($('lon').value);if(!isNaN(v)&&v>=-180&&v<=180){lon=v;auto=false;if(!dragged)vl=lon;renderGlobe();setSrc('Käytetään antamaasi pituusastetta.');try{localStorage.setItem('lon',v)}catch(e){}}};
@@ -149,16 +149,16 @@ function tick(){
   const na=yAng(LAM(now.getTime()));{const sn=Math.sin(na),cn=-Math.cos(na),e=$('dn');e.setAttribute('x1',139*sn);e.setAttribute('y1',139*cn);e.setAttribute('x2',149*sn);e.setAttribute('y2',149*cn)}}
 }
 const MON=['T','H','M','H','T','K','H','E','S','L','M','J'],MS=[0,31,59,90,120,151,181,212,243,273,304,334];
-function drawCurve(){
-  const W=360,H=200,L=34,R=10,T=12,B=24,now=new Date(),yr=now.getUTCFullYear(),YM=10,Y0=-100;
-  const X=d=>L+(W-L-R)*d/365,Y=m=>T+(H-T-B)*(YM-m)/(YM-Y0);
+function drawCurve(){if(cmode===1){drawLen();return}
+  const W=360,H=200,L=34,R=10,T=12,B=24,now=new Date(),yr=now.getUTCFullYear(),bs=Date.UTC(now.getUTCFullYear(),now.getUTCMonth(),now.getUTCDate(),12),YM=10,Y0=-100;
+  const X=k=>L+(W-L-R)*(k+183)/366,Y=m=>T+(H-T-B)*(YM-m)/(YM-Y0);
   const hel=d=>{const hh=+new Intl.DateTimeFormat('en-GB',{timeZone:'Europe/Helsinki',hour:'numeric',hourCycle:'h23'}).format(d),off=(hh-d.getUTCHours()+24)%24;return eotMin(d)+24.94*4-off*60};
   let g='',path='';
   for(const v of [0,-20,-40,-60,-80,-100]){g+=`<line x1="${L}" y1="${Y(v)}" x2="${W-R}" y2="${Y(v)}" stroke="${v?'var(--line)':'var(--mut)'}" stroke-width="${v?1:1.5}"/><text x="${L-5}" y="${Y(v)+4}" text-anchor="end" font-size="10" fill="var(--mut)">${v>0?'+':''}${v}</text>`}
-  MS.forEach((d,i)=>{g+=`<line x1="${X(d)}" y1="${T}" x2="${X(d)}" y2="${H-B}" stroke="var(--line)" stroke-width=".5"/><text x="${X(d+15)}" y="${H-8}" text-anchor="middle" font-size="10" fill="var(--mut)">${MON[i]}</text>`});
-  for(let d=0;d<=365;d++){const e=hel(new Date(Date.UTC(yr,0,d+1,12)));path+=(d?'L':'M')+X(d).toFixed(1)+' '+Y(e).toFixed(1)}
-  const fill=path+`L${X(365)} ${Y(0)}L${X(0)} ${Y(0)}Z`;
-  const day=(now.getTime()-Date.UTC(yr,0,1))/864e5,e0=hel(now),mx=X(day),my=Y(e0);
+  for(let yy=yr-1;yy<=yr+1;yy++)for(let mo=0;mo<12;mo++){const k=(Date.UTC(yy,mo,1,12)-bs)/864e5;if(k>=-183&&k<=183)g+=`<line x1="${X(k)}" y1="${T}" x2="${X(k)}" y2="${H-B}" stroke="var(--line)" stroke-width=".5"/>`;if(k+15>=-183&&k+15<=183)g+=`<text x="${X(k+15)}" y="${H-8}" text-anchor="middle" font-size="10" fill="var(--mut)">${MON[mo]}</text>`}
+  for(let k=-183;k<=183;k++){const e=hel(new Date(bs+k*864e5));path+=(k>-183?'L':'M')+X(k).toFixed(1)+' '+Y(e).toFixed(1)}
+  const fill=path+`L${X(183)} ${Y(0)}L${X(-183)} ${Y(0)}Z`;
+  const e0=hel(now),mx=X(0),my=Y(e0);
   g+=`<path d="${fill}" fill="var(--sun)" fill-opacity=".18"/><path d="${path}" fill="none" stroke="var(--sun)" stroke-width="2.5"/>`;
   g+=`<line x1="${mx}" y1="${T}" x2="${mx}" y2="${H-B}" stroke="var(--fg)" stroke-width="1" stroke-dasharray="3 3"/><circle cx="${mx}" cy="${my}" r="5.5" fill="var(--sun)" stroke="var(--fg)" stroke-width="2"/>`;
   g+=`<text x="${mx>W/2?mx-9:mx+9}" y="${my+(e0>0?-9:16)}" text-anchor="${mx>W/2?'end':'start'}" font-size="12" font-weight="600" fill="var(--fg)">${(e0>0?'+':'−')+Math.abs(e0).toFixed(1)} min</text>`;
@@ -265,17 +265,41 @@ function evDate(y,i){let t=Date.UTC(y,[2,5,8,11][i],[20,21,22,21][i],12);for(let
   $('ys').innerHTML=g})();
 function drawYear(){const n=new Date(),a=yAng(LAM(n.getTime())),sn=Math.sin(a),cn=-Math.cos(a);
   $('yh').setAttribute('x2',144*sn);$('yh').setAttribute('y2',144*cn);
-  $('ydt').textContent=n.getDate()+'.'+(n.getMonth()+1)+'.'}
+  $('ydt').textContent=n.getDate()+'.'+(n.getMonth()+1)+'.';
+  {const now=n.getTime(),y=n.getFullYear(),IL=['kevätpäiväntasaukseen','kesäpäivänseisaukseen','syyspäiväntasaukseen','talvipäivänseisaukseen'];let b=null;
+  for(const yy of[y,y+1])for(let i=0;i<4;i++){const t=evDate(yy,i).getTime();if(t>now&&(!b||t<b.t))b={t,i}}
+  const ms=b.t-now,d=Math.floor(ms/864e5),h=Math.floor(ms%864e5/36e5),mi=Math.floor(ms%36e5/6e4);
+  $('nx').innerHTML=IL[b.i][0].toUpperCase()+IL[b.i].slice(1)+': <b>'+(d?d+' pv '+h+' h':h+' h '+mi+' min')+'</b>'}}
 const TXT=['','','Punainen piste: sijaintisi. Keltainen vaakaviiva: auringon reitti tänään; pystyviiva: aurinkokeskipäivä (12:00 aurinkoaika). Piirit 15° välein; päiväntasaajan luvut: aikaero Greenwichiin (h). Pyöritä sormella. Lähennä +-napilla tai nipistämällä.','Valkoiset viivat: aikavyöhykkeiden rajat (yksinkertaistettu), katkoviivat: piirit 15° välein, keltainen viiva: aurinkokeskipäivä (12:00). Eri sävyt erottavat naapurivyöhykkeet. Lähennä +-napilla tai nipistämällä, niin pienet vyöhykkeet näkyvät.'],TTL=['Kello ja aurinkoaika','Vuodenkierto','Maapallo juuri nyt','Aikavyöhykkeet'];
 function setView(v){view=v;tzOn=v===3;$('clk').style.display=v===0?'block':'none';$('yr').style.display=v===1?'block':'none';$('gl').style.display=v>1?'block':'none';$('gtools').style.display=v>1?'':'none';$('ttl').textContent=TTL[v];if(v>1)$('gtx').textContent=TXT[v];if(v===1)drawYear();renderGlobe()}
 const stg=$('stage');let tp=null,lt=null,lv=0;
-const tog=()=>{const n=Date.now();if(n-lv<600)return;lv=n;setView((view+1)%4)};
+const tog=x=>{const n=Date.now();if(n-lv<600)return;lv=n;const r=stg.getBoundingClientRect();setView((view+(x<r.left+r.width/2?3:1))%4)};
 stg.addEventListener('touchstart',e=>{if(e.touches.length===1){const t=e.touches[0],n=Date.now();tp={x:t.clientX,y:t.clientY,t:n};if(lt&&n-lt.t<400&&e.cancelable)e.preventDefault()}else tp=null},{passive:false});
-stg.addEventListener('touchend',e=>{const t=e.changedTouches[0],n=Date.now();if(tp&&e.touches.length===0&&Math.hypot(t.clientX-tp.x,t.clientY-tp.y)<10&&n-tp.t<400){if(lt&&n-lt.t<400&&Math.hypot(t.clientX-lt.x,t.clientY-lt.y)<40){lt=null;tog();if(e.cancelable)e.preventDefault()}else lt={x:t.clientX,y:t.clientY,t:n}}else lt=null;tp=null},{passive:false});
+stg.addEventListener('touchend',e=>{const t=e.changedTouches[0],n=Date.now();if(tp&&e.touches.length===0&&Math.hypot(t.clientX-tp.x,t.clientY-tp.y)<10&&n-tp.t<400){if(lt&&n-lt.t<400&&Math.hypot(t.clientX-lt.x,t.clientY-lt.y)<40){lt=null;tog(t.clientX);if(e.cancelable)e.preventDefault()}else lt={x:t.clientX,y:t.clientY,t:n}}else lt=null;tp=null},{passive:false});
 stg.addEventListener('touchcancel',()=>{tp=null});
-stg.addEventListener('dblclick',e=>{e.preventDefault();tog()});
+stg.addEventListener('dblclick',e=>{e.preventDefault();tog(e.clientX)});
 for(const g of ['gesturestart','gesturechange'])stg.addEventListener(g,e=>e.preventDefault());
 renderGlobe();setInterval(renderGlobe,15000);drawYear();setInterval(drawYear,60000);
+let cmode=0;
+function drawLen(){
+  const W=360,H=200,L=34,R=10,T=12,B=24,now=new Date(),yr=now.getUTCFullYear(),bs=Date.UTC(now.getUTCFullYear(),now.getUTCMonth(),now.getUTCDate(),12),R2=Math.PI/180,ph=lat*R2;
+  const X=k=>L+(W-L-R)*(k+183)/366,Y=h=>T+(H-T-B)*(24-h)/24;
+  const Dl=t=>{const d0=new Date(t),n=(t-Date.UTC(d0.getUTCFullYear(),0,1))/864e5+1,dc=-23.44*Math.cos(2*Math.PI/365*(n+10))*R2,c=(Math.sin(-.833*R2)-Math.sin(ph)*Math.sin(dc))/(Math.cos(ph)*Math.cos(dc));return c>=1?0:c<=-1?24:2*Math.acos(c)/R2/15};
+  let g='',p='';
+  for(const v of[0,6,12,18,24])g+=`<line x1="${L}" y1="${Y(v)}" x2="${W-R}" y2="${Y(v)}" stroke="${v?'var(--line)':'var(--mut)'}" stroke-width="${v?1:1.5}"/><text x="${L-5}" y="${Y(v)+4}" text-anchor="end" font-size="10" fill="var(--mut)">${v}</text>`;
+  for(let yy=yr-1;yy<=yr+1;yy++)for(let mo=0;mo<12;mo++){const k=(Date.UTC(yy,mo,1,12)-bs)/864e5;if(k>=-183&&k<=183)g+=`<line x1="${X(k)}" y1="${T}" x2="${X(k)}" y2="${H-B}" stroke="var(--line)" stroke-width=".5"/>`;if(k+15>=-183&&k+15<=183)g+=`<text x="${X(k+15)}" y="${H-8}" text-anchor="middle" font-size="10" fill="var(--mut)">${MON[mo]}</text>`}
+  for(let k=-183;k<=183;k++)p+=(k>-183?'L':'M')+X(k).toFixed(1)+' '+Y(Dl(bs+k*864e5)).toFixed(1);
+  const v0=Dl(now.getTime()),mx=X(0),my=Y(v0),dm=Math.round(v0*60);
+  g+=`<path d="${p}L${X(183)} ${Y(0)}L${X(-183)} ${Y(0)}Z" fill="var(--sun)" fill-opacity=".18"/><path d="${p}" fill="none" stroke="var(--sun)" stroke-width="2.5"/>`;
+  g+=`<line x1="${mx}" y1="${T}" x2="${mx}" y2="${H-B}" stroke="var(--fg)" stroke-dasharray="3 3"/><circle cx="${mx}" cy="${my}" r="5.5" fill="var(--sun)" stroke="var(--fg)" stroke-width="2"/>`;
+  g+=`<text x="${mx>W/2?mx-9:mx+9}" y="${my+(v0>12?16:-9)}" text-anchor="${mx>W/2?'end':'start'}" font-size="12" font-weight="600" fill="var(--fg)">${Math.floor(dm/60)} h ${dm%60} min</text>`;
+  $('curve').innerHTML=g}
+(el=>{let tp=null,lt=null,lv=0;
+  const fire=()=>{const n=Date.now();if(n-lv<600)return;lv=n;cmode^=1;$('ch1h').textContent=cmode?'Päivän pituus vuoden aikana':'Aurinkoaika vs. Suomen aika, Helsinki';drawCurve()};
+  el.addEventListener('touchstart',e=>{if(e.touches.length===1){const t=e.touches[0],n=Date.now();tp={x:t.clientX,y:t.clientY,t:n};if(lt&&n-lt.t<400&&e.cancelable)e.preventDefault()}else tp=null},{passive:false});
+  el.addEventListener('touchend',e=>{const t=e.changedTouches[0],n=Date.now();if(tp&&e.touches.length===0&&Math.hypot(t.clientX-tp.x,t.clientY-tp.y)<10&&n-tp.t<400){if(lt&&n-lt.t<400&&Math.hypot(t.clientX-lt.x,t.clientY-lt.y)<40){lt=null;fire();if(e.cancelable)e.preventDefault()}else lt={x:t.clientX,y:t.clientY,t:n}}else lt=null;tp=null},{passive:false});
+  el.addEventListener('touchcancel',()=>{tp=null});
+  el.addEventListener('dblclick',e=>{e.preventDefault();fire()})})($('ch1'));
 function secLoop(){if(view===0){const n=new Date();handT('cs',(n.getSeconds()+n.getMilliseconds()/1000)*6,118,30)}requestAnimationFrame(secLoop)}
 secLoop();drawCurve();tick();setInterval(tick,250);setInterval(drawCurve,60000);
 </script>
