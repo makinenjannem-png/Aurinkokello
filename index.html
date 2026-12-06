@@ -45,11 +45,13 @@ button,input{font-family:inherit}
 <body>
 <h1 id="ttl">Kello ja aurinkoaika</h1>
 <div id="stage"><svg id="clk" viewBox="-152 -152 304 304" aria-label="Analoginen kello">
-  <defs><radialGradient id="dg" cx="50%" cy="46%" r="60%"><stop offset="0" stop-color="#2b2e32"/><stop offset="1" stop-color="#0b0c0e"/></radialGradient></defs>
-  <circle r="144" fill="url(#dg)" stroke="var(--nt)" stroke-width="7"/>
+  <defs><radialGradient id="dg" cx="50%" cy="46%" r="60%"><stop offset="0" stop-color="#2b2e32"/><stop offset="1" stop-color="#0b0c0e"/></radialGradient><clipPath id="wc"><rect id="wcr" x="-30" y="-28" width="60" height="56"/></clipPath></defs>
+  <circle r="144" fill="url(#dg)"/>
+  <circle r="144" fill="none" stroke="var(--nt)" stroke-width="7"/>
   <path id="day" fill="none" stroke="var(--day)" stroke-width="7"/><line id="rl1" stroke="var(--day)" stroke-width="1.6"/><line id="rl2" stroke="var(--day)" stroke-width="1.6"/><circle id="dn" r="3.2" fill="#4c7dff"/>
   <g id="ticks"></g>
   <g id="nums" font-size="18" text-anchor="middle" fill="var(--fg)"></g>
+  <g transform="translate(-46 0)" opacity=".45"><circle r="28" fill="var(--nt)"/><circle r="28" fill="var(--day)" clip-path="url(#wc)"/><circle r="28" fill="none" stroke="var(--day)" stroke-width="1.2"/></g>
   <line id="sh" style="display:none" stroke="var(--sun)" stroke-opacity=".5" stroke-width="6" stroke-linecap="round"/>
   <line id="sm" style="display:none" stroke="var(--sun)" stroke-opacity=".5" stroke-width="3.5" stroke-linecap="round"/>
   <line id="ch" stroke="#ece9df" stroke-width="5.5"/>
@@ -141,9 +143,10 @@ function tick(){
   {const R2=Math.PI/180,dc=sunPos(now).dec*R2,ph=lat*R2,c2=(Math.sin(-.833*R2)-Math.sin(ph)*Math.sin(dc))/(Math.cos(ph)*Math.cos(dc));
   const D=c2>=1?0:c2<=-1?24:2*Math.acos(c2)/R2/15,nn=new Date(noonMs),hn=nn.getHours()+nn.getMinutes()/60+nn.getSeconds()/3600;
   const r=144;let d='';
-  if(D>=12)d=`M0 -${r}A${r} ${r} 0 1 1 0 ${r}A${r} ${r} 0 1 1 0 -${r}`;
-  else if(D>0){const a=((((hn-D/2)%12)+12)%12)*30*R2,b=a+D*30*R2;d=`M${r*Math.sin(a)} ${-r*Math.cos(a)}A${r} ${r} 0 ${D>6?1:0} 1 ${r*Math.sin(b)} ${-r*Math.cos(b)}`}
-  $('day').setAttribute('d',d);{const dm=Math.round(D*60);$('dl').textContent=Math.floor(dm/60)+' h '+(dm%60)+' min'}
+  const sp=D>12?D-12:D;
+  if(sp>=11.99)d=`M0 -${r}A${r} ${r} 0 1 1 0 ${r}A${r} ${r} 0 1 1 0 -${r}`;
+  else if(sp>0){const a=((((hn-D/2)%12)+12)%12)*30*R2,b=a+sp*30*R2;d=`M${r*Math.sin(a)} ${-r*Math.cos(a)}A${r} ${r} 0 ${sp>6?1:0} 1 ${r*Math.sin(b)} ${-r*Math.cos(b)}`}
+  $('day').setAttribute('d',d);$('wcr').setAttribute('y',28-56*Math.min(1,D/24));{const dm=Math.round(D*60);$('dl').textContent=Math.floor(dm/60)+' h '+(dm%60)+' min'}
   {const Hh=(now.getTime()-noonMs)/36e5*15*R2,alt=Math.asin(Math.sin(ph)*Math.sin(dc)+Math.cos(ph)*Math.cos(dc)*Math.cos(Hh))/R2,t=Math.max(0,Math.min(1,(alt+6)/5.167)),f=t*t*(3-2*t);$('day').setAttribute('stroke-opacity',f);
     for(const[id,ang]of[['rl1',(((hn-D/2)%12)+12)%12*30*R2],['rl2',(((hn+D/2)%12)+12)%12*30*R2]]){const e=$(id);if(D>0&&D<24){e.style.display='';e.setAttribute('x1',140.5*Math.sin(ang));e.setAttribute('y1',-140.5*Math.cos(ang));e.setAttribute('x2',147.5*Math.sin(ang));e.setAttribute('y2',-147.5*Math.cos(ang))}else e.style.display='none'}}
   const na=yAng(LAM(now.getTime()));{const sn=Math.sin(na),cn=-Math.cos(na),e=$('dn');e.setAttribute('cx',144*sn);e.setAttribute('cy',144*cn)}}
