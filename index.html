@@ -45,13 +45,15 @@ button,input{font-family:inherit}
 <body>
 <h1 id="ttl">Kello ja aurinkoaika</h1>
 <div id="stage"><svg id="clk" viewBox="-152 -152 304 304" aria-label="Analoginen kello">
-  <defs><radialGradient id="dg" cx="50%" cy="46%" r="60%"><stop offset="0" stop-color="#2b2e32"/><stop offset="1" stop-color="#0b0c0e"/></radialGradient><clipPath id="wc"><rect id="wcr" x="-30" y="-28" width="60" height="56"/></clipPath></defs>
+  <defs><radialGradient id="dg" cx="50%" cy="46%" r="60%"><stop offset="0" stop-color="#2b2e32"/><stop offset="1" stop-color="#0b0c0e"/></radialGradient><clipPath id="cl"><circle r="28"/></clipPath><clipPath id="pc"><rect x="-92" y="-72" width="184" height="144"/></clipPath></defs>
+  <g id="norm">
   <circle r="144" fill="url(#dg)"/>
   <circle r="144" fill="none" stroke="var(--nt)" stroke-width="7"/>
   <path id="day" fill="none" stroke="var(--day)" stroke-width="7"/><line id="rl1" stroke="var(--day)" stroke-width="1.6"/><line id="rl2" stroke="var(--day)" stroke-width="1.6"/><circle id="dn" r="3.2" fill="#4c7dff"/>
   <g id="ticks"></g>
   <g id="nums" font-size="18" text-anchor="middle" fill="var(--fg)"></g>
-  <g transform="translate(-46 0)" opacity=".45"><circle r="28" fill="var(--nt)"/><circle r="28" fill="var(--day)" clip-path="url(#wc)"/><circle r="28" fill="none" stroke="var(--day)" stroke-width="1.2"/></g>
+  <g transform="translate(-46 0)" opacity=".45"><circle r="28" fill="var(--nt)"/><path id="sla" fill="var(--day)" clip-path="url(#cl)"/><line id="slu" y1="-28" y2="0" stroke="var(--day)" stroke-width="1.2"/><line id="sll" y1="0" y2="28" stroke="var(--nt)" stroke-width="1.2"/><circle r="28" fill="none" stroke="var(--day)" stroke-width="1.2"/></g>
+  <g transform="translate(46 0)" opacity=".45"><circle r="28" fill="var(--nt)"/><path id="sra" fill="var(--day)" clip-path="url(#cl)"/><line id="sru" y1="-28" y2="0" stroke="var(--day)" stroke-width="1.2"/><line id="srl" y1="0" y2="28" stroke="var(--nt)" stroke-width="1.2"/><circle r="28" fill="none" stroke="var(--day)" stroke-width="1.2"/></g>
   <line id="sh" style="display:none" stroke="var(--sun)" stroke-opacity=".5" stroke-width="6" stroke-linecap="round"/>
   <line id="sm" style="display:none" stroke="var(--sun)" stroke-opacity=".5" stroke-width="3.5" stroke-linecap="round"/>
   <line id="ch" stroke="#ece9df" stroke-width="5.5"/>
@@ -60,6 +62,8 @@ button,input{font-family:inherit}
   <line id="cmi" stroke="#bfe0b0" stroke-width="1.6"/>
   <line id="cs" stroke="#b5b3ac" stroke-width="1.3"/>
   <circle r="5.5" fill="#cfcdc4" stroke="#17191c" stroke-width="1.5"/>
+  </g>
+  <g id="xg" style="display:none"><g id="xc"></g></g>
 </svg><svg id="yr" viewBox="-152 -152 304 304" style="display:none" aria-label="Vuodenkierto">
   <circle r="144" fill="var(--card)" stroke="var(--line)" stroke-width="2"/>
   <g id="ys" font-size="9" text-anchor="middle" fill="var(--fg)"></g>
@@ -77,12 +81,12 @@ button,input{font-family:inherit}
   <div class="card"><small>Normaaliaika</small><div class="t" id="ct">--:--:--</div></div>
   <div class="card sun"><small>Aurinkoaika</small><div class="t" id="st">--:--:--</div></div>
 </div>
-<div class="info">
+<div class="info" style="display:none">
   <span style="display:none">Ero: <b id="diff">–</b></span>Valoisa aika: <b id="dl">–</b><br>
   <span style="display:none">Aika-yhtälö: <b id="eot">–</b> · Pituusaste: <b id="lonv">–</b></span>
   Aurinko korkeimmillaan (normaaliajassa): <b id="noon">–</b><br><span id="nx"></span>
 </div>
-<div class="chart" id="ch1">
+<div class="chart" id="ch1" style="display:none">
   <h2 id="ch1h">Aurinkoaika vs. Suomen aika, Helsinki</h2>
   <svg id="curve" viewBox="0 0 360 200" aria-label="Aurinkoajan ja normaaliajan ero vuoden aikana"></svg>
   <p style="display:none">Aurinkoaika Helsingin pituusasteella (24,94°E) miinus Suomen virallinen aika. Kesäaika näkyy noin tunnin hyppäyksenä keväällä ja syksyllä. Keltainen piste on tämä päivä.</p>
@@ -99,7 +103,7 @@ $('lon').value=lon;
 function setSrc(t){$('src').textContent=t}
 setSrc('Käytetään pituusastetta '+lon.toFixed(2)+'°. Haetaan sijaintia…');
 if(navigator.geolocation){
-  navigator.geolocation.getCurrentPosition(p=>{lon=p.coords.longitude;lat=p.coords.latitude;auto=true;if(!dragged)vl=lon;renderGlobe();drawCurve();$('lon').value=lon.toFixed(2);setSrc('Sijainti haettu GPS:llä.')},
+  navigator.geolocation.getCurrentPosition(p=>{lon=p.coords.longitude;lat=p.coords.latitude;auto=true;if(!dragged)vl=lon;renderGlobe();drawCurve();drawMini();$('lon').value=lon.toFixed(2);setSrc('Sijainti haettu GPS:llä.')},
   ()=>setSrc('Sijaintia ei saatu – syötä pituusaste käsin.'),{timeout:8000,maximumAge:600000});
 }else setSrc('Syötä pituusaste käsin.');
 $('set').onclick=()=>{const v=parseFloat($('lon').value);if(!isNaN(v)&&v>=-180&&v<=180){lon=v;auto=false;if(!dragged)vl=lon;renderGlobe();setSrc('Käytetään antamaasi pituusastetta.');try{localStorage.setItem('lon',v)}catch(e){}}};
@@ -146,7 +150,7 @@ function tick(){
   const sp=D>12?D-12:D;
   if(sp>=11.99)d=`M0 -${r}A${r} ${r} 0 1 1 0 ${r}A${r} ${r} 0 1 1 0 -${r}`;
   else if(sp>0){const a=((((hn-D/2)%12)+12)%12)*30*R2,b=a+sp*30*R2;d=`M${r*Math.sin(a)} ${-r*Math.cos(a)}A${r} ${r} 0 ${sp>6?1:0} 1 ${r*Math.sin(b)} ${-r*Math.cos(b)}`}
-  $('day').setAttribute('d',d);$('wcr').setAttribute('y',28-56*Math.min(1,D/24));{const dm=Math.round(D*60);$('dl').textContent=Math.floor(dm/60)+' h '+(dm%60)+' min'}
+  $('day').setAttribute('d',d);{const dm=Math.round(D*60);$('dl').textContent=Math.floor(dm/60)+' h '+(dm%60)+' min'}
   {const Hh=(now.getTime()-noonMs)/36e5*15*R2,alt=Math.asin(Math.sin(ph)*Math.sin(dc)+Math.cos(ph)*Math.cos(dc)*Math.cos(Hh))/R2,t=Math.max(0,Math.min(1,(alt+6)/5.167)),f=t*t*(3-2*t);$('day').setAttribute('stroke-opacity',f);
     for(const[id,ang]of[['rl1',(((hn-D/2)%12)+12)%12*30*R2],['rl2',(((hn+D/2)%12)+12)%12*30*R2]]){const e=$(id);if(D>0&&D<24){e.style.display='';e.setAttribute('x1',140.5*Math.sin(ang));e.setAttribute('y1',-140.5*Math.cos(ang));e.setAttribute('x2',147.5*Math.sin(ang));e.setAttribute('y2',-147.5*Math.cos(ang))}else e.style.display='none'}}
   const na=yAng(LAM(now.getTime()));{const sn=Math.sin(na),cn=-Math.cos(na),e=$('dn');e.setAttribute('cx',144*sn);e.setAttribute('cy',144*cn)}}
@@ -274,13 +278,17 @@ function drawYear(){const n=new Date(),a=yAng(LAM(n.getTime())),sn=Math.sin(a),c
   const ms=b.t-now,d=Math.floor(ms/864e5),h=Math.floor(ms%864e5/36e5),mi=Math.floor(ms%36e5/6e4);
   $('nx').innerHTML=IL[b.i][0].toUpperCase()+IL[b.i].slice(1)+': <b>'+(d?d+' pv '+h+' h':h+' h '+mi+' min')+'</b>'}}
 const TXT=['','','Punainen piste: sijaintisi. Keltainen vaakaviiva: auringon reitti tänään; pystyviiva: aurinkokeskipäivä (12:00 aurinkoaika). Piirit 15° välein; päiväntasaajan luvut: aikaero Greenwichiin (h). Pyöritä sormella. Lähennä +-napilla tai nipistämällä.','Valkoiset viivat: aikavyöhykkeiden rajat (yksinkertaistettu), katkoviivat: piirit 15° välein, keltainen viiva: aurinkokeskipäivä (12:00). Eri sävyt erottavat naapurivyöhykkeet. Lähennä +-napilla tai nipistämällä, niin pienet vyöhykkeet näkyvät.'],TTL=['Kello ja aurinkoaika','Vuodenkierto','Maapallo juuri nyt','Aikavyöhykkeet'];
-function setView(v){view=v;tzOn=v===3;$('clk').style.display=v===0?'block':'none';$('yr').style.display=v===1?'block':'none';$('gl').style.display=v>1?'block':'none';$('gtools').style.display=v>1?'':'none';$('ttl').textContent=TTL[v];if(v>1)$('gtx').textContent=TXT[v];if(v===1)drawYear();renderGlobe()}
+function setView(v){setX(0);view=v;tzOn=v===3;$('clk').style.display=v===0?'block':'none';$('yr').style.display=v===1?'block':'none';$('gl').style.display=v>1?'block':'none';$('gtools').style.display=v>1?'':'none';$('ttl').textContent=TTL[v];if(v>1)$('gtx').textContent=TXT[v];if(v===1)drawYear();renderGlobe()}
 const stg=$('stage');let tp=null,lt=null,lv=0;
-const tog=x=>{const n=Date.now();if(n-lv<600)return;lv=n;const r=stg.getBoundingClientRect();setView((view+(x<r.left+r.width/2?3:1))%4)};
+const tog=(x,y)=>{const n=Date.now();if(n-lv<600)return;lv=n;
+  if(xm){setX(0);return}
+  if(view===0){const rc=$('clk').getBoundingClientRect(),sx=(x-rc.left)*304/rc.width-152,sy=(y-rc.top)*304/rc.height-152;
+    if(Math.hypot(sx+46,sy)<=32){setX(1);return}if(Math.hypot(sx-46,sy)<=32){setX(2);return}}
+  const r=stg.getBoundingClientRect();setView((view+(x<r.left+r.width/2?3:1))%4)};
 stg.addEventListener('touchstart',e=>{if(e.touches.length===1){const t=e.touches[0],n=Date.now();tp={x:t.clientX,y:t.clientY,t:n};if(lt&&n-lt.t<400&&e.cancelable)e.preventDefault()}else tp=null},{passive:false});
-stg.addEventListener('touchend',e=>{const t=e.changedTouches[0],n=Date.now();if(tp&&e.touches.length===0&&Math.hypot(t.clientX-tp.x,t.clientY-tp.y)<10&&n-tp.t<400){if(lt&&n-lt.t<400&&Math.hypot(t.clientX-lt.x,t.clientY-lt.y)<40){lt=null;tog(t.clientX);if(e.cancelable)e.preventDefault()}else lt={x:t.clientX,y:t.clientY,t:n}}else lt=null;tp=null},{passive:false});
+stg.addEventListener('touchend',e=>{const t=e.changedTouches[0],n=Date.now();if(tp&&e.touches.length===0&&Math.hypot(t.clientX-tp.x,t.clientY-tp.y)<10&&n-tp.t<400){if(lt&&n-lt.t<400&&Math.hypot(t.clientX-lt.x,t.clientY-lt.y)<40){lt=null;tog(t.clientX,t.clientY);if(e.cancelable)e.preventDefault()}else lt={x:t.clientX,y:t.clientY,t:n}}else lt=null;tp=null},{passive:false});
 stg.addEventListener('touchcancel',()=>{tp=null});
-stg.addEventListener('dblclick',e=>{e.preventDefault();tog(e.clientX)});
+stg.addEventListener('dblclick',e=>{e.preventDefault();tog(e.clientX,e.clientY)});
 for(const g of ['gesturestart','gesturechange'])stg.addEventListener(g,e=>e.preventDefault());
 renderGlobe();setInterval(renderGlobe,15000);drawYear();setInterval(drawYear,60000);
 let cmode=0;
@@ -303,8 +311,33 @@ function drawLen(){
   el.addEventListener('touchend',e=>{const t=e.changedTouches[0],n=Date.now();if(tp&&e.touches.length===0&&Math.hypot(t.clientX-tp.x,t.clientY-tp.y)<10&&n-tp.t<400){if(lt&&n-lt.t<400&&Math.hypot(t.clientX-lt.x,t.clientY-lt.y)<40){lt=null;fire();if(e.cancelable)e.preventDefault()}else lt={x:t.clientX,y:t.clientY,t:n}}else lt=null;tp=null},{passive:false});
   el.addEventListener('touchcancel',()=>{tp=null});
   el.addEventListener('dblclick',e=>{e.preventDefault();fire()})})($('ch1'));
+let xm=0;
+const HF=new Intl.DateTimeFormat('en-GB',{timeZone:'Europe/Helsinki',hour:'numeric',hourCycle:'h23'});
+const HELF=d=>{const hh=+HF.format(d),off=(hh-d.getUTCHours()+24)%24;return eotMin(d)+24.94*4-off*60};
+const DLEN=t=>{const R2=Math.PI/180,d0=new Date(t),n=(t-Date.UTC(d0.getUTCFullYear(),0,1))/864e5+1,dc=-23.44*Math.cos(2*Math.PI/365*(n+10))*R2,ph=lat*R2,c=(Math.sin(-.833*R2)-Math.sin(ph)*Math.sin(dc))/(Math.cos(ph)*Math.cos(dc));return c>=1?0:c<=-1?24:2*Math.acos(c)/R2/15};
+function drawMini(){const now=new Date(),bs=Date.UTC(now.getUTCFullYear(),now.getUTCMonth(),now.getUTCDate(),12);let a='',b='';
+  for(let k=-183;k<=183;k+=3){const x=(k*56/366).toFixed(1),t=bs+k*864e5;a+=(k>-183?'L':'M')+x+' '+(28-56*DLEN(t)/24).toFixed(1);b+=(k>-183?'L':'M')+x+' '+(28-56*(HELF(new Date(t))+100)/110).toFixed(1)}
+  const xe=(183*56/366).toFixed(1);{const yl=28-56*DLEN(bs)/24,yo=28-56*(HELF(new Date(bs))+100)/110;$('slu').setAttribute('y2',yl);$('sll').setAttribute('y1',yl);$('sru').setAttribute('y2',yo);$('srl').setAttribute('y1',yo)}$('sla').setAttribute('d',a+`L${xe} 28L-${xe} 28Z`);$('sra').setAttribute('d',b+`L${xe} 28L-${xe} 28Z`);if(xm)drawBig(xm)}
+function nxText(now){let best=null;for(const y of[now.getFullYear(),now.getFullYear()+1])for(let i=0;i<4;i++){const d=evDate(y,i);if(d>now&&(!best||d<best[0]))best=[d,i]}
+  const ms=best[0]-now,dd=Math.floor(ms/864e5),hh=Math.floor(ms%864e5/36e5),mi=Math.floor(ms%36e5/6e4);
+  return[['Kevättasaukseen','Kesäseisaukseen','Syystasaukseen','Talviseisaukseen'][best[1]],dd?dd+' pv '+hh+' h':hh+' h '+mi+' min']}
+function noonText(now){const e=eotMin(now),n=new Date(Date.UTC(now.getUTCFullYear(),now.getUTCMonth(),now.getUTCDate(),12)-lon/15*36e5-e*6e4);return['Keskipäivä',p2(n.getHours())+':'+p2(n.getMinutes())]}
+function setX(m){xm=m;$('norm').style.display=m?'none':'';$('xg').style.display=m?'':'none';if(m)drawBig(m)}
+function drawBig(kind){
+  const now=new Date(),bs=Date.UTC(now.getUTCFullYear(),now.getUTCMonth(),now.getUTCDate(),12),yr=now.getUTCFullYear(),P=kind===1;
+  const X=k=>k*184/366,Y=v=>P?72-144*v/24:72-144*(v+100)/110,F=k=>P?DLEN(bs+k*864e5):HELF(new Date(bs+k*864e5));
+  let g='<circle r="144" fill="#0d0e10"/>';
+  for(const v of(P?[0,6,12,18,24]:[-100,-80,-60,-40,-20,0]))g+=`<line x1="-92" y1="${Y(v)}" x2="92" y2="${Y(v)}" stroke="${v===0?'#8a8472':'#3d3a33'}" stroke-width="1"/><text x="-96" y="${Y(v)+3}" text-anchor="end" font-size="8" fill="#a8a290">${v}</text>`;
+  for(let yy=yr-1;yy<=yr+1;yy++)for(let mo=0;mo<12;mo++){const k=(Date.UTC(yy,mo,1,12)-bs)/864e5;if(k>=-183&&k<=183)g+=`<line x1="${X(k)}" y1="-72" x2="${X(k)}" y2="72" stroke="#2a2823" stroke-width="1"/>`;if(k+15>=-183&&k+15<=183)g+=`<text x="${X(k+15)}" y="87" text-anchor="middle" font-size="9" fill="#a8a290">${MON[mo]}</text>`}
+  let p='';for(let k=-183;k<=183;k++)p+=(k>-183?'L':'M')+X(k).toFixed(1)+' '+Y(F(k)).toFixed(1);
+  g+=`<path d="${p}L92 72L-92 72Z" fill="#b3ad9a" clip-path="url(#pc)"/><path d="${p}" fill="none" stroke="#f3eedf" stroke-width="1.8" clip-path="url(#pc)"/>`;
+  const v0=P?DLEN(now.getTime()):HELF(now);
+  g+=`<line x1="0" y1="-72" x2="0" y2="72" stroke="#0d0e10" stroke-opacity=".6" stroke-width="3.5"/><line x1="0" y1="-72" x2="0" y2="72" stroke="#fff" stroke-width="1"/><circle cx="0" cy="${Y(v0)}" r="4.5" fill="#fff" stroke="#0d0e10" stroke-width="1.5"/>`;
+  const dm=Math.round(v0*60),txt=P?Math.floor(dm/60)+' h '+(dm%60)+' min':(v0<0?'\u2212':'+')+Math.abs(v0).toFixed(1).replace('.',',')+' min';
+  g+=`<text y="-100" text-anchor="middle" font-size="20" font-weight="700" fill="#f3eedf">${txt}</text><text y="-118" text-anchor="middle" font-size="7" letter-spacing="1" fill="#a8a290">${P?'PÄIVÄN PITUUS':'AURINKOAIKA VS. SUOMEN AIKA'}</text>${(([lb,vl])=>`<text y="103" text-anchor="middle" font-size="9" letter-spacing=".5" fill="#a8a290">${lb}</text><text y="123" text-anchor="middle" font-size="18" font-weight="700" fill="#f3eedf">${vl}</text>`)(P?nxText(now):noonText(now))}<circle r="144" fill="none" stroke="var(--nt)" stroke-width="7"/>`;
+  $('xc').innerHTML=g}
 function secLoop(){if(view===0){const n=new Date();handT('cs',(n.getSeconds()+n.getMilliseconds()/1000)*6,118,30)}requestAnimationFrame(secLoop)}
-secLoop();drawCurve();tick();setInterval(tick,250);setInterval(drawCurve,60000);
+secLoop();drawCurve();tick();drawMini();setInterval(drawMini,60000);setInterval(tick,250);setInterval(drawCurve,60000);
 </script>
 </body>
 </html>
